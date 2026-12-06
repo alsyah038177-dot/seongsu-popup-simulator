@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성수 임대전략 시나리오 도구 (프로토타입)</title>
+<style>
+  :root { --navy:#1F3864; --gray:#8C8C8C; --lg:#C8C8C8; --line:#D9D9D9; --bg:#F5F5F5; --text:#222; --sub:#666; --warn:#9A4A14; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif; color:var(--text); background:#fff; font-size:14px; line-height:1.6; }
+  header { border-bottom:2px solid var(--navy); padding:18px 24px 12px; }
+  header h1 { margin:0; font-size:20px; color:var(--navy); }
+  header p { margin:4px 0 0; color:var(--sub); font-size:13px; }
+  .notice { background:var(--bg); border-left:4px solid var(--gray); padding:8px 12px; font-size:12.5px; color:#444; margin:12px 24px 0; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:20px; padding:16px 24px 32px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  fieldset { border:1px solid var(--line); margin:0 0 12px; padding:10px 12px 8px; }
+  legend { font-weight:bold; font-size:13.5px; padding:0 4px; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  label span.u { color:var(--sub); font-size:12px; min-width:28px; }
+  input[type=number], select { width:110px; padding:4px 6px; border:1px solid #bbb; font-size:13px; font-family:inherit; text-align:right; }
+  select { text-align:left; width:170px; }
+  .row-in { display:flex; align-items:center; gap:4px; }
+  .seg { display:flex; gap:0; margin:6px 0; }
+  .seg button { flex:1; border:1px solid #999; background:#fff; padding:6px; font-family:inherit; font-size:13px; cursor:pointer; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .hint { color:var(--sub); font-size:11.5px; margin:2px 0 4px; }
+  h2 { font-size:15px; margin:0 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .card { border:1px solid var(--line); padding:10px 12px; }
+  .card .t { font-size:13px; color:#444; }
+  .card .v { font-size:22px; font-weight:bold; color:var(--navy); }
+  .card .r { font-size:12.5px; color:var(--sub); }
+  .card.best { border:2px solid var(--navy); }
+  .box { border:1px solid var(--line); padding:10px 12px; margin:12px 0; font-size:13.5px; }
+  .box.warn { border-left:4px solid var(--warn); }
+  .box.ok { border-left:4px solid var(--gray); }
+  table { border-collapse:collapse; width:100%; font-size:12.5px; margin-top:6px; }
+  th, td { border:1px solid var(--line); padding:4px 6px; text-align:right; }
+  th { background:#EFEFEF; text-align:center; font-weight:normal; }
+  td:first-child { text-align:center; }
+  .chart { width:100%; }
+  footer { border-top:1px solid var(--line); padding:12px 24px 24px; color:var(--sub); font-size:12px; }
+  details { margin-top:10px; font-size:13px; }
+  details summary { cursor:pointer; color:var(--navy); }
+  .mono { font-family: Consolas, monospace; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>성수 임대전략 시나리오 도구 <span style="font-size:13px;color:#666;font-weight:normal">프로토타입 v0.1</span></h1>
+  <p>2027-1 드림학기제 지식탐구형 「팝업스토어는 성수를 살렸을까, 밀어냈을까」 · 한민경 · 조하영</p>
+</header>
+<div class="notice">
+  이 화면은 연구 결과물을 미리 보여주는 시안입니다. 기본값과 상권 위험 구간은 구성을 보여주기 위한 예시값이며 아직 연구 결과가 아닙니다.
+  연구가 끝나면 상권별 위험 구간과 위험 시나리오 값을 실제 추정치로 바꿉니다. 수익을 보장하는 예측이 아니라 전략 비교를 돕는 의사결정 지원 도구입니다.
+</div>
+
+<main>
+<section id="inputs">
+  <fieldset>
+    <legend>① 점포 정보</legend>
+    <label>소상권
+      <select id="area">
+        <option value="A">연무장길 일대</option>
+        <option value="B">성수이로 일대</option>
+        <option value="C">서울숲·아틀리에길</option>
+        <option value="D">뚝섬역·성수일로 일대</option>
+        <option value="E">성수역·아차산로 일대</option>
+      </select></label>
+    <label>층 <select id="floor" style="width:110px"><option>1층</option><option>2층 이상</option><option>지하</option></select></label>
+    <label>전용면적 <span class="row-in"><input type="number" id="area_m2" value="66" min="1"><span class="u">㎡</span></span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>② 장기임대 조건</legend>
+    <label>월 임대료 <span class="row-in"><input type="number" id="rent" value="600" min="0"><span class="u">만원</span></span></label>
+    <label>연 인상률 <span class="row-in"><input type="number" id="g" value="5" min="0" max="5" step="0.5"><span class="u">%</span></span></label>
+    <div class="hint">상가건물 임대차보호법상 증액 상한(연 5%)을 넘지 않도록 5%까지만 입력됩니다.</div>
+    <label>연간 공실 <span class="row-in"><input type="number" id="vac" value="0.5" min="0" max="12" step="0.5"><span class="u">개월</span></span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>③ 팝업 조건</legend>
+    <label>일 대관료 <span class="row-in"><input type="number" id="day" value="70" min="0"><span class="u">만원</span></span></label>
+    <label>가동률 <span class="row-in"><input type="number" id="occ" value="50" min="0" max="100"><span class="u">%</span></span></label>
+    <label>운영·중개비 <span class="row-in"><input type="number" id="cost" value="30" min="0" max="100"><span class="u">%</span></span></label>
+    <div class="hint">팝업 대관은 일시사용 임대차(상가건물 임대차보호법 제16조)라 갱신요구권과 5% 상한이 적용되지 않습니다.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>④ 혼합형 구성 (1년 기준)</legend>
+    <label>장기임대 <span class="row-in"><input type="number" id="mixL" value="9" min="0" max="12"><span class="u">개월</span></span></label>
+    <label>팝업(성수기) <span class="row-in"><input type="number" id="mixP" value="3" min="0" max="12" readonly style="background:#f3f3f3"><span class="u">개월</span></span></label>
+    <label>성수기 팝업 가동률 <span class="row-in"><input type="number" id="mixOcc" value="70" min="0" max="100"><span class="u">%</span></span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>⑤ 상권 시나리오</legend>
+    <div class="seg"><button id="sBase" class="on">기준</button><button id="sRisk">위험</button><button id="sBoth">비교</button></div>
+    <details>
+      <summary>위험 시나리오 가정 바꾸기</summary>
+      <label>적용 시작 <span class="row-in"><input type="number" id="rk" value="3" min="1" max="5"><span class="u">년차</span></span></label>
+      <label>팝업 일 대관료 하락 <span class="row-in"><input type="number" id="rDay" value="15" min="0" max="100"><span class="u">%</span></span></label>
+      <label>팝업 가동률 하락 <span class="row-in"><input type="number" id="rOcc" value="20" min="0" max="100"><span class="u">%p</span></span></label>
+      <label>장기임대 공실 증가 <span class="row-in"><input type="number" id="rVac" value="1" min="0" max="12" step="0.5"><span class="u">개월/년</span></span></label>
+      <div class="hint">팝업 수요가 다른 상권으로 빠져나가 대관료와 가동률이 떨어지고, 상권이 식으면서 장기 임차인을 구하는 데도 시간이 더 걸리는 경우를 가정했습니다.</div>
+    </details>
+  </fieldset>
+</section>
+
+<section id="out">
+  <h2>5년 누적 순임대수익 비교 <span id="unitNote" style="font-size:12px;color:#666;font-weight:normal">(단위: 억 원)</span></h2>
+  <div class="cards" id="cards"></div>
+  <svg id="chart" class="chart" viewBox="0 0 640 260" role="img" aria-label="전략별 5년 누적 순임대수익 막대그래프"></svg>
+  <div id="signal" class="box"></div>
+  <div id="sens" class="box ok"></div>
+
+  <h2 style="margin-top:18px">연도별 순임대수익 <span style="font-size:12px;color:#666;font-weight:normal">(단위: 만 원)</span></h2>
+  <table id="yearly"></table>
+
+  <details>
+    <summary>계산 방식 보기</summary>
+    <div class="mono" style="margin-top:6px;line-height:1.8">
+      장기임대(t년) = 월 임대료 × (12 − 공실개월) × (1 + 인상률)<sup>t−1</sup><br>
+      팝업 중심(t년) = 일 대관료 × 365일 × 가동률 × (1 − 운영·중개비)<br>
+      혼합형(t년) = 월 임대료 × 장기임대 개월 × (1 + 인상률)<sup>t−1</sup> + 일 대관료 × (팝업 개월 ÷ 12 × 365일) × 성수기 가동률 × (1 − 운영·중개비)<br>
+      위험 시나리오: 적용 시작 연도부터 대관료 하락, 가동률 하락, 장기임대 공실 증가(혼합형은 장기임대 개월 비율만큼)를 반영<br>
+      추천(★): 기준·위험 두 시나리오의 평균 수익이 가장 큰 전략 / 할인율과 세금, 보증금 운용수익은 아직 반영하지 않음
+    </div>
+  </details>
+</section>
+</main>
+
+<footer>
+  상권 위험 구간 예시는 연구팀이 신청 전 시범 수집한 성수 팝업 60건(2025.7~2026.10 시작)의 권역별 운영일수 비중을 바탕으로 임의로 붙인 값입니다.
+  연구에서는 서울시 상권분석서비스 상권 경계로 다시 매칭하고, 패널 분석으로 추정한 전환 구간으로 바꿉니다.<br>
+  자료: 팝가 공개 매거진·상세페이지(연구팀 정리), 한국부동산원 상업용부동산 임대동향조사, 「상가건물 임대차보호법」 제10조·제11조·제16조
+</footer>
+
+<script>
+const AREAS = {
+  A: { name:'연무장길 일대', level:'상', share:'시범 수집 팝업의 53%, 총운영일수 662일' },
+  B: { name:'성수이로 일대', level:'하', share:'시범 수집 팝업의 13%, 총운영일수 78일' },
+  C: { name:'서울숲·아틀리에길', level:'중', share:'시범 수집 팝업의 10%이지만 총운영일수 348일(장기 운영)' },
+  D: { name:'뚝섬역·성수일로 일대', level:'중', share:'시범 수집 팝업의 15%, 총운영일수 137일' },
+  E: { name:'성수역·아차산로 일대', level:'하', share:'시범 수집 팝업의 8%, 총운영일수 85일' },
+};
+const LEVEL_TEXT = {
+  '상': ['주의', 'warn', '이 소상권의 팝업 집중도는 \'상\' 구간(예시)입니다. 연구에서 전환 구간을 넘는 것으로 확인되면 생활밀착 업종 감소와 폐업률 상승이 함께 나타날 수 있어, 팝업 중심 전략은 위험 시나리오를 함께 보는 것이 좋습니다.'],
+  '중': ['관찰', 'ok', '이 소상권의 팝업 집중도는 \'중\' 구간(예시)입니다. 활성화 효과와 이탈 신호가 함께 나타날 수 있는 구간이라 분기마다 집중도 변화를 확인하는 것이 좋습니다.'],
+  '하': ['안정', 'ok', '이 소상권의 팝업 집중도는 \'하\' 구간(예시)입니다. 팝업이 상권 활력에 보탬이 될 가능성이 큰 구간입니다.'],
+};
+let mode = 'both';
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
+
+function params() {
+  const g = Math.min(num('g'), 5);
+  if (num('g') > 5) $('g').value = 5;
+  const mixL = Math.max(0, Math.min(12, num('mixL')));
+  $('mixP').value = 12 - mixL;
+  return {
+    rent: num('rent'), g: g/100, vac: num('vac'),
+    day: num('day'), occ: num('occ')/100, cost: num('cost')/100,
+    mixL, mixP: 12 - mixL, mixOcc: num('mixOcc')/100,
+    rk: Math.max(1, Math.round(num('rk'))), rDay: num('rDay')/100, rOcc: num('rOcc')/100, rVac: num('rVac'),
+  };
+}
+
+function yearly(p, risk) {
+  const rows = [];
+  for (let t = 1; t <= 5; t++) {
+    const on = risk && t >= p.rk;
+    const grow = Math.pow(1 + p.g, t - 1);
+    const day = p.day * (on ? (1 - p.rDay) : 1);
+    const occ = Math.max(0, p.occ - (on ? p.rOcc : 0));
+    const mixOcc = Math.max(0, p.mixOcc - (on ? p.rOcc : 0));
+    const vac = Math.min(12, p.vac + (on ? p.rVac : 0));
+    const L = p.rent * (12 - vac) * grow;
+    const P = day * 365 * occ * (1 - p.cost);
+    const mixVac = on ? p.rVac * (p.mixL / 12) : 0;
+    const M = p.rent * Math.max(0, p.mixL - mixVac) * grow + day * (p.mixP / 12 * 365) * mixOcc * (1 - p.cost);
+    rows.push({ t, L, P, M });
+  }
+  return rows;
+}
+const sum = (rows, k) => rows.reduce((a, r) => a + r[k], 0);
+const eok = v => (v / 10000).toFixed(2);
+const man = v => Math.round(v).toLocaleString('ko-KR');
+
+function render() {
+  const p = params();
+  const base = yearly(p, false), risk = yearly(p, true);
+  const names = { L:'장기임대', P:'팝업 중심', M:'혼합형' };
+  const tot = {};
+  ['L','P','M'].forEach(k => tot[k] = { b: sum(base, k), r: sum(risk, k) });
+  let best = 'L';
+  ['P','M'].forEach(k => { if ((tot[k].b + tot[k].r) > (tot[best].b + tot[best].r)) best = k; });
+
+  // cards
+  $('cards').innerHTML = ['L','P','M'].map(k => {
+    const chg = tot[k].b ? (tot[k].r / tot[k].b - 1) * 100 : 0;
+    const main = mode === 'risk' ? tot[k].r : tot[k].b;
+    return `<div class="card ${k===best?'best':''}"><div class="t">${names[k]}${k===best?' ★':''}</div>
+      <div class="v">${eok(main)}</div>
+      <div class="r">${mode==='risk' ? `기준 시나리오 ${eok(tot[k].b)}` : `위험 시나리오 ${eok(tot[k].r)} (${chg>=0?'+':''}${chg.toFixed(0)}%)`}</div></div>`;
+  }).join('');
+
+  // chart
+  const W = 640, H = 260, left = 50, bottom = 30, top = 20;
+  const max = Math.max(...['L','P','M'].flatMap(k => [tot[k].b, tot[k].r])) * 1.15 || 1;
+  const y = v => H - bottom - (v / max) * (H - bottom - top);
+  let svg = '';
+  const step = Math.pow(10, Math.floor(Math.log10(max/10000))) || 1;
+  for (let i = 0; i <= max/10000 + 1e-9; i += step) {
+    svg += `<line x1="${left}" x2="${W-10}" y1="${y(i*10000)}" y2="${y(i*10000)}" stroke="#E5E5E5"/>`;
+    svg += `<text x="${left-6}" y="${y(i*10000)+4}" font-size="11" text-anchor="end" fill="#666">${i.toFixed(step<1?1:0)}</text>`;
+  }
+  const gw = (W - left - 20) / 3;
+  ['L','P','M'].forEach((k, i) => {
+    const x0 = left + i * gw + gw * 0.2, bw = gw * 0.28;
+    const bars = mode === 'base' ? [['b','#1F3864']] : mode === 'risk' ? [['r','#8C8C8C']] : [['b','#1F3864'],['r','#C8C8C8']];
+    bars.forEach(([s, c], j) => {
+      const x = x0 + j * (bw + 4) + (bars.length === 1 ? bw/2 : 0);
+      svg += `<rect x="${x}" y="${y(tot[k][s])}" width="${bw}" height="${H-bottom-y(tot[k][s])}" fill="${c}"/>`;
+      svg += `<text x="${x+bw/2}" y="${y(tot[k][s])-4}" font-size="11" text-anchor="middle" fill="#333">${eok(tot[k][s])}</text>`;
+    });
+    svg += `<text x="${left + i*gw + gw/2}" y="${H-10}" font-size="12.5" text-anchor="middle" fill="#333">${names[k]}${k===best?' ★':''}</text>`;
+  });
+  svg += `<line x1="${left}" x2="${W-10}" y1="${H-bottom}" y2="${H-bottom}" stroke="#999"/>`;
+  if (mode === 'both') svg += `<rect x="${W-170}" y="4" width="10" height="10" fill="#1F3864"/><text x="${W-156}" y="13" font-size="11" fill="#333">기준</text><rect x="${W-110}" y="4" width="10" height="10" fill="#C8C8C8"/><text x="${W-96}" y="13" font-size="11" fill="#333">위험</text>`;
+  $('chart').innerHTML = svg;
+
+  // signal
+  const a = AREAS[$('area').value]; const [lv, cls, txt] = LEVEL_TEXT[a.level];
+  $('signal').className = 'box ' + cls;
+  $('signal').innerHTML = `<b>상권 위험 신호: ${lv}</b> — ${a.name}. ${txt}<div class="hint" style="margin-top:4px">근거(예시): ${a.share}</div>`;
+
+  // sensitivity: break-even occupancy (base)
+  const popPerOcc = p.day * 365 * (1 - p.cost) * 5;
+  const be = popPerOcc ? tot.L.b / popPerOcc * 100 : NaN;
+  const perM2 = p.rent / Math.max(1, num('area_m2'));
+  $('sens').innerHTML = isFinite(be)
+    ? `<b>민감도</b> — 기준 시나리오에서 팝업 가동률이 약 <b>${be.toFixed(0)}%</b> 아래로 내려가면 팝업 중심 전략의 5년 수익이 장기임대보다 낮아집니다. (현재 가동률 ${(p.occ*100).toFixed(0)}%)<div class="hint" style="margin-top:4px">참고: 장기임대 월 임대료는 전용면적 1㎡당 약 ${perM2.toFixed(1)}만 원입니다.</div>`
+    : '<b>민감도</b> — 일 대관료를 입력하면 계산됩니다.';
+
+  // table
+  const rows = mode === 'risk' ? risk : base;
+  let tb = `<tr><th>연차</th><th>장기임대</th><th>팝업 중심</th><th>혼합형</th>${mode==='both'?'<th>장기임대(위험)</th><th>팝업(위험)</th><th>혼합형(위험)</th>':''}</tr>`;
+  rows.forEach((r, i) => {
+    tb += `<tr><td>${r.t}년차</td><td>${man(r.L)}</td><td>${man(r.P)}</td><td>${man(r.M)}</td>${mode==='both'?`<td>${man(risk[i].L)}</td><td>${man(risk[i].P)}</td><td>${man(risk[i].M)}</td>`:''}</tr>`;
+  });
+  tb += `<tr><th>합계</th><th>${man(tot.L[mode==='risk'?'r':'b'])}</th><th>${man(tot.P[mode==='risk'?'r':'b'])}</th><th>${man(tot.M[mode==='risk'?'r':'b'])}</th>${mode==='both'?`<th>${man(tot.L.r)}</th><th>${man(tot.P.r)}</th><th>${man(tot.M.r)}</th>`:''}</tr>`;
+  $('yearly').innerHTML = tb;
+}
+
+document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', render));
+[['sBase','base'],['sRisk','risk'],['sBoth','both']].forEach(([id, m]) => $(id).addEventListener('click', () => {
+  mode = m; document.querySelectorAll('.seg button').forEach(b => b.classList.remove('on')); $(id).classList.add('on'); render();
+}));
+document.querySelectorAll('.seg button').forEach(b => b.classList.remove('on')); $('sBoth').classList.add('on');
+render();
+</script>
+</body>
+</html>
